@@ -1,4 +1,4 @@
-﻿import { PassThrough } from "node:stream";
+import { PassThrough } from "node:stream";
 import { EventEmitter } from "node:events";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -8,13 +8,22 @@ import { defaultConfig } from "../src/configStore.js";
 import { createJobManager } from "../src/jobManager.js";
 import { createStateStore } from "../src/stateStore.js";
 
-const wait = () => new Promise(resolve => setTimeout(resolve, 50));
+async function waitForStatus(manager: any, jobId: string, status: string) {
+  for (let i = 0; i < 50; i++) {
+    const job = await manager.getJobStatus(jobId);
+    if (job.status === status) return job;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  const last = await manager.getJobStatus(jobId);
+  throw new Error(`Timed out waiting for status ${status}. Last status: ${last.status}`);
+}
 
 class FakeChild extends EventEmitter {
   stdin = new PassThrough();
   stdout = new PassThrough();
   stderr = new PassThrough();
   killed = false;
+  pid = 12345;
 
   kill(): boolean {
     this.killed = true;
@@ -59,10 +68,7 @@ describe("createJobManager", () => {
       })}\n`
     );
 
-    await wait();
-
-    const waiting = await manager.getJobStatus(started.jobId);
-    expect(waiting.status).toBe("waiting_for_confirmation");
+    const waiting = await waitForStatus(manager, started.jobId, "waiting_for_confirmation");
     expect(waiting.pendingAction?.summary).toBe("git status");
 
     await manager.approveAction(started.jobId);
@@ -103,8 +109,7 @@ describe("createJobManager", () => {
       })}\n`
     );
 
-    await wait();
-
+    await waitForStatus(manager, started.jobId, "completed");
     const result = await manager.getJobResult(started.jobId);
     expect(result.status).toBe("completed");
     expect(result.resultText).toBe("analysis complete");
@@ -135,9 +140,8 @@ describe("createJobManager", () => {
     });
 
     await manager.cancelJob(started.jobId);
-    await wait();
 
-    const state = await manager.getJobStatus(started.jobId);
+    const state = await waitForStatus(manager, started.jobId, "cancelled");
     const stdinOutput = child.stdin.read()?.toString("utf8") ?? "";
 
     expect(stdinOutput).toContain('"subtype":"interrupt"');
@@ -169,9 +173,8 @@ describe("createJobManager", () => {
     });
 
     child.emit("close", 1, null);
-    await wait();
 
-    const state = await manager.getJobStatus(started.jobId);
+    const state = await waitForStatus(manager, started.jobId, "failed");
     expect(state.status).toBe("failed");
     expect(state.errorMessage).toBe("openclaude_process_exited");
   });

@@ -53,7 +53,11 @@ export function createOpenClaudeStreamParser(
         });
       }
     } catch (e) {
-      // ignore malformed lines
+      onEvent({
+        kind: "error",
+        message: `Failed to parse OpenClaude stream line: ${e instanceof Error ? e.message : String(e)}`,
+        raw: line
+      });
     }
   }
 

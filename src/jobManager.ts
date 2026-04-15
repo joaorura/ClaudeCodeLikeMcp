@@ -70,7 +70,8 @@ export function createJobManager({
         prompt: input.prompt,
         workingDirectory: input.workingDirectory,
         createdAt: now(),
-        updatedAt: now()
+        updatedAt: now(),
+        pid: child.pid
       };
 
       children.set(jobId, child);
@@ -101,6 +102,13 @@ export function createJobManager({
             status: "completed",
             resultText: event.resultText,
             pendingAction: undefined,
+            updatedAt: now()
+          });
+        }
+
+        if (event.kind === "error") {
+          await stateStore.patchJob(jobId, {
+            errorMessage: event.message,
             updatedAt: now()
           });
         }
@@ -218,6 +226,35 @@ export function createJobManager({
       return Object.values(state.sessions).sort((left, right) =>
         right.updatedAt.localeCompare(left.updatedAt)
       );
+    },
+
+    async cleanupOrphanedJobs() {
+      const state = await stateStore.read();
+      const runningJobs = Object.values(state.jobs).filter(
+        (job) => job.status === "running" || job.status === "waiting_for_confirmation"
+      );
+
+      for (const job of runningJobs) {
+        if (!children.has(job.id)) {
+          let isAlive = false;
+          if (job.pid) {
+            try {
+              process.kill(job.pid, 0);
+              isAlive = true;
+            } catch {
+              isAlive = false;
+            }
+          }
+
+          if (!isAlive) {
+            await stateStore.patchJob(job.id, {
+              status: "failed",
+              errorMessage: "openclaude_process_lost_on_restart",
+              updatedAt: now()
+            });
+          }
+        }
+      }
     }
   };
 }

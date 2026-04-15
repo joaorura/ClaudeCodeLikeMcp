@@ -40,6 +40,7 @@ export interface JobRecord {
   resultText?: string;
   errorMessage?: string;
   pendingAction?: PendingAction;
+  pid?: number;
 }
 
 export interface SessionRecord {

@@ -27,6 +27,7 @@ async function main() {
   });
 
   const server = createMcpServer(handlers);
+  await jobManager.cleanupOrphanedJobs();
   await server.run();
 }
 

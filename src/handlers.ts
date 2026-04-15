@@ -137,29 +137,47 @@ export function createHandlers({
     },
 
     async openclaude_job_status(input: { jobId: string }) {
+      if (!/^[0-9a-f-]{36}$/i.test(input.jobId)) {
+        throw new Error("invalid_job_id_format");
+      }
       return await jobManager.getJobStatus(input.jobId);
     },
 
     async openclaude_job_result(input: { jobId: string }) {
+      if (!/^[0-9a-f-]{36}$/i.test(input.jobId)) {
+        throw new Error("invalid_job_id_format");
+      }
       return await jobManager.getJobResult(input.jobId);
     },
 
     async openclaude_job_cancel(input: { jobId: string }) {
+      if (!/^[0-9a-f-]{36}$/i.test(input.jobId)) {
+        throw new Error("invalid_job_id_format");
+      }
       await jobManager.cancelJob(input.jobId);
       return { status: "cancelled", jobId: input.jobId };
     },
 
     async openclaude_pending_action(input: { jobId: string }) {
+      if (!/^[0-9a-f-]{36}$/i.test(input.jobId)) {
+        throw new Error("invalid_job_id_format");
+      }
       const job = await jobManager.getJobStatus(input.jobId);
       return job.pendingAction ?? null;
     },
 
     async openclaude_approve_action(input: { jobId: string }) {
+      if (!/^[0-9a-f-]{36}$/i.test(input.jobId)) {
+        throw new Error("invalid_job_id_format");
+      }
       await jobManager.approveAction(input.jobId);
       return { status: "running", jobId: input.jobId };
     },
 
     async openclaude_deny_action(input: { jobId: string; message?: string }) {
+      if (!/^[0-9a-f-]{36}$/i.test(input.jobId)) {
+        throw new Error("invalid_job_id_format");
+      }
       await jobManager.denyAction(input.jobId, input.message);
       return { status: "running", jobId: input.jobId };
     },
