@@ -1,8 +1,10 @@
 ﻿import { spawnAndCollect, type SpawnResult } from "../process.js";
 import { buildSyncArgs } from "./buildArgs.js";
+import { resolveCommand } from "./resolveCommand.js";
+import type { ServerConfig } from "../types.js";
 
 export interface RunOpenClaudeSyncInput {
-  command: string;
+  config: ServerConfig;
   prompt: string;
   sessionId?: string;
   resume?: string;
@@ -25,13 +27,14 @@ export async function runOpenClaudeSync(
     options?: { cwd?: string; timeoutMs?: number }
   ) => Promise<SpawnResult> = spawnAndCollect
 ): Promise<RunOpenClaudeSyncResult> {
-  const result = await run(input.command, buildSyncArgs(input), {
+  const { command, engine } = resolveCommand(input.config);
+  const result = await run(command, buildSyncArgs({ ...input, engine }), {
     cwd: input.workingDirectory,
     timeoutMs: 120_000
   });
 
   if (result.exitCode !== 0) {
-    throw new Error((result.stderr || result.stdout || "OpenClaude sync run failed").trim());
+    throw new Error((result.stderr || result.stdout || `${engine} sync run failed`).trim());
   }
 
   try {

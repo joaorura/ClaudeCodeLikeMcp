@@ -5,7 +5,7 @@ import type { OpenClaudeStreamEvent } from "../../src/types.js";
 describe("createOpenClaudeStreamParser", () => {
   it("parses session updates and permissions", () => {
     const events: OpenClaudeStreamEvent[] = [];
-    const parser = createOpenClaudeStreamParser((event) => events.push(event));
+    const parser = createOpenClaudeStreamParser("openclaude", (event) => events.push(event));
 
     parser.push(
       [
@@ -47,9 +47,9 @@ describe("createOpenClaudeStreamParser", () => {
 
   it("buffers partial lines and emits final results", () => {
     const events: OpenClaudeStreamEvent[] = [];
-    const parser = createOpenClaudeStreamParser((event) => events.push(event));
+    const parser = createOpenClaudeStreamParser("openclaude", (event) => events.push(event));
 
-    parser.push('{"type":"result","session_id":"session-2","result":"done"}');
+    parser.push("{\"type\":\"result\",\"session_id\":\"session-2\",\"result\":\"done\"}");
     parser.push("\n");
 
     expect(events).toEqual([

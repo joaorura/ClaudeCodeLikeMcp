@@ -1,13 +1,14 @@
-﻿// tests/openclaude/runSync.test.ts
 import { describe, expect, it, vi } from "vitest";
 import { buildSyncArgs } from "../../src/openclaude/buildArgs.js";
 import { runOpenClaudeSync } from "../../src/openclaude/runSync.js";
+import { defaultConfig } from "../../src/configStore.js";
 
 describe("buildSyncArgs", () => {
   it("builds print mode args with resume and model overrides", () => {
     expect(
       buildSyncArgs({
         prompt: "summarize the repository",
+        engine: "openclaude",
         resume: "session-1",
         provider: "anthropic",
         model: "claude-3-7-sonnet"
@@ -41,8 +42,8 @@ describe("runOpenClaudeSync", () => {
 
     const result = await runOpenClaudeSync(
       {
-        command: "openclaude",
-        prompt: "summarize the repository"
+        config: defaultConfig,
+        prompt: "summarize the repository",
       },
       run
     );
@@ -61,7 +62,7 @@ describe("runOpenClaudeSync", () => {
 
     const result = await runOpenClaudeSync(
       {
-        command: "openclaude",
+        config: defaultConfig,
         prompt: "echo a plain result"
       },
       run
