@@ -9,7 +9,8 @@ export interface SyncArgsInput {
   model?: string;
 }
 
-export interface AsyncArgsInput extends SyncArgsInput {
+export interface AsyncArgsInput extends Omit<SyncArgsInput, "prompt"> {
+  prompt?: string;
   permissionMode?: "default" | "acceptEdits";
 }
 
