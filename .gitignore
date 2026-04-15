@@ -7,3 +7,5 @@ dist/
 # local analysis artifacts
 .cache/
 .serena/
+
+.worktrees/
