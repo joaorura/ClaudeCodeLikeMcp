@@ -1,15 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { defaultConfig } from "../../src/configStore.js";
 import { createDoctorReport } from "../../src/openclaude/checkHealth.js";
-import { resolveOpenClaudeCommand } from "../../src/openclaude/resolveCommand.js";
+import { resolveCommand } from "../../src/openclaude/resolveCommand.js";
 
-describe("resolveOpenClaudeCommand", () => {
+describe("resolveCommand", () => {
   it("prefers OPENCLAUDE_COMMAND over saved config", () => {
-    expect(
-      resolveOpenClaudeCommand(defaultConfig, {
-        OPENCLAUDE_COMMAND: "C:/tools/openclaude.cmd"
-      })
-    ).toBe("C:/tools/openclaude.cmd");
+    const { command } = resolveCommand(defaultConfig, {
+      OPENCLAUDE_COMMAND: "C:/tools/openclaude.cmd"
+    });
+    expect(command).toBe("C:/tools/openclaude.cmd");
   });
 });
 

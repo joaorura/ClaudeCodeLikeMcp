@@ -1,5 +1,8 @@
-﻿export interface SyncArgsInput {
+import type { CliEngine } from "../types.js";
+
+export interface SyncArgsInput {
   prompt: string;
+  engine: CliEngine;
   sessionId?: string;
   resume?: string;
   provider?: string;
@@ -21,7 +24,7 @@ export function buildSyncArgs(input: SyncArgsInput): string[] {
     args.push("--resume", input.resume);
   }
 
-  if (input.provider) {
+  if (input.engine === "openclaude" && input.provider) {
     args.push("--provider", input.provider);
   }
 
@@ -35,12 +38,14 @@ export function buildSyncArgs(input: SyncArgsInput): string[] {
 export function buildAsyncArgs(input: AsyncArgsInput): string[] {
   const args = [
     "-p",
-    "--input-format",
-    "stream-json",
     "--output-format",
     "stream-json",
     "--verbose"
   ];
+
+  if (input.engine === "openclaude") {
+    args.push("--input-format", "stream-json");
+  }
 
   if (input.sessionId) {
     args.push("--session-id", input.sessionId);
@@ -50,7 +55,7 @@ export function buildAsyncArgs(input: AsyncArgsInput): string[] {
     args.push("--resume", input.resume);
   }
 
-  if (input.provider) {
+  if (input.engine === "openclaude" && input.provider) {
     args.push("--provider", input.provider);
   }
 
@@ -78,11 +83,20 @@ export function createUserPromptLine(prompt: string, sessionId: string): string 
 }
 
 export function createPermissionResponseLine(
+  engine: CliEngine,
   requestId: string,
   toolUseId: string,
   decision: "allow" | "deny",
   message = "Denied by MCP caller"
 ): string {
+  if (engine === "claude") {
+    return `${JSON.stringify({
+      type: "permission_response",
+      request_id: requestId,
+      approved: decision === "allow"
+    })}\n`;
+  }
+
   const payload =
     decision === "allow"
       ? { behavior: "allow", updatedInput: {}, toolUseID: toolUseId }

@@ -8,13 +8,13 @@ describe("createHandlers", () => {
       configStore: {
         load: vi.fn().mockResolvedValue(defaultConfig),
         save: vi.fn()
-      },
+      } as any,
       stateStore: {
         read: vi.fn().mockResolvedValue({ jobs: {}, sessions: {} }),
         upsertSession: vi.fn(),
         upsertJob: vi.fn(),
         patchJob: vi.fn()
-      },
+      } as any,
       jobManager: {
         startAsyncJob: vi.fn(),
         getJobStatus: vi.fn(),
@@ -22,8 +22,9 @@ describe("createHandlers", () => {
         approveAction: vi.fn(),
         denyAction: vi.fn(),
         cancelJob: vi.fn(),
-        listSessions: vi.fn().mockResolvedValue([])
-      },
+        listSessions: vi.fn().mockResolvedValue([]),
+        cleanupOrphanedJobs: vi.fn()
+      } as any,
       runOpenClaudeSync: vi.fn().mockResolvedValue({
         sessionId: "session-1",
         resultText: "done",
@@ -32,6 +33,7 @@ describe("createHandlers", () => {
       createDoctorReport: vi.fn().mockResolvedValue({
         status: "ok",
         command: "openclaude",
+        engine: "openclaude",
         detail: "healthy",
         helpUrl: "https://github.com/Gitlawb/openclaude"
       })
@@ -50,13 +52,13 @@ describe("createHandlers", () => {
       configStore: {
         load: vi.fn().mockResolvedValue(defaultConfig),
         save
-      },
+      } as any,
       stateStore: {
         read: vi.fn().mockResolvedValue({ jobs: {}, sessions: {} }),
         upsertSession: vi.fn(),
         upsertJob: vi.fn(),
         patchJob: vi.fn()
-      },
+      } as any,
       jobManager: {
         startAsyncJob: vi.fn(),
         getJobStatus: vi.fn(),
@@ -64,12 +66,14 @@ describe("createHandlers", () => {
         approveAction: vi.fn(),
         denyAction: vi.fn(),
         cancelJob: vi.fn(),
-        listSessions: vi.fn().mockResolvedValue([])
-      },
+        listSessions: vi.fn().mockResolvedValue([]),
+        cleanupOrphanedJobs: vi.fn()
+      } as any,
       runOpenClaudeSync: vi.fn(),
       createDoctorReport: vi.fn().mockResolvedValue({
         status: "ok",
         command: "openclaude",
+        engine: "openclaude",
         detail: "healthy",
         helpUrl: "https://github.com/Gitlawb/openclaude"
       })
@@ -95,13 +99,13 @@ describe("createHandlers", () => {
           defaultModel: "claude-3-7-sonnet"
         }),
         save: vi.fn()
-      },
+      } as any,
       stateStore: {
         read: vi.fn().mockResolvedValue({ jobs: {}, sessions: {} }),
         upsertSession: vi.fn(),
         upsertJob: vi.fn(),
         patchJob: vi.fn()
-      },
+      } as any,
       jobManager: {
         startAsyncJob,
         getJobStatus: vi.fn(),
@@ -109,12 +113,14 @@ describe("createHandlers", () => {
         approveAction: vi.fn(),
         denyAction: vi.fn(),
         cancelJob: vi.fn(),
-        listSessions: vi.fn().mockResolvedValue([])
-      },
+        listSessions: vi.fn().mockResolvedValue([]),
+        cleanupOrphanedJobs: vi.fn()
+      } as any,
       runOpenClaudeSync: vi.fn(),
       createDoctorReport: vi.fn().mockResolvedValue({
         status: "ok",
         command: "openclaude",
+        engine: "openclaude",
         detail: "healthy",
         helpUrl: "https://github.com/Gitlawb/openclaude"
       })

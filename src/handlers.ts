@@ -14,6 +14,7 @@ interface HandlerDependencies {
   createDoctorReport: () => Promise<{
     status: "ok" | "openclaude_not_found" | "openclaude_not_healthy";
     command: string;
+    engine: import("./types.js").CliEngine;
     detail: string;
     helpUrl: string;
   }>;
@@ -69,7 +70,7 @@ export function createHandlers({
 
       const sessionId = input.sessionId ?? input.resume ?? randomUUID();
       const result = await runOpenClaudeSync({
-        command: doctor.command,
+        config,
         prompt: input.prompt,
         workingDirectory: input.workingDirectory,
         sessionId,

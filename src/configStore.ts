@@ -4,6 +4,8 @@ import type { ServerConfig } from "./types.js";
 
 export const defaultConfig: ServerConfig = {
   openclaudeCommand: "openclaude",
+  claudeCommand: "claude",
+  cliEngine: "openclaude",
   modelPresets: {
     default: {
       provider: "anthropic",

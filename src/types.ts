@@ -8,6 +8,8 @@ export type JobStatus =
   | "failed"
   | "cancelled";
 
+export type CliEngine = "openclaude" | "claude";
+
 export interface ModelPreset {
   provider: string;
   model: string;
@@ -16,6 +18,8 @@ export interface ModelPreset {
 
 export interface ServerConfig {
   openclaudeCommand: string;
+  claudeCommand: string;
+  cliEngine: CliEngine;
   defaultProvider?: string;
   defaultModel?: string;
   modelPresets: Record<string, ModelPreset>;
@@ -57,6 +61,7 @@ export interface PersistedState {
 export interface DoctorReport {
   status: "ok" | "openclaude_not_found" | "openclaude_not_healthy";
   command: string;
+  engine: CliEngine;
   detail: string;
   helpUrl: string;
 }

@@ -8,6 +8,26 @@ import { createDoctorReport } from "./openclaude/checkHealth.js";
 import { createMcpServer } from "./mcpServer.js";
 
 async function main() {
+  const args = process.argv.slice(2);
+  const engineIndex = args.findIndex((arg) => arg === "--set-engine" || arg === "-e");
+  
+  if (engineIndex !== -1 && args[engineIndex + 1]) {
+    const engine = args[engineIndex + 1];
+    if (engine !== "claude" && engine !== "openclaude") {
+      console.error(`Invalid engine: ${engine}. Must be "claude" or "openclaude"`);
+      process.exit(1);
+    }
+    
+    const configStore = createConfigStore();
+    const config = await configStore.load();
+    await configStore.save({ ...config, cliEngine: engine as any });
+    console.log(`Successfully set CLI engine to: ${engine}`);
+    
+    if (args.length === 2) {
+      process.exit(0);
+    }
+  }
+
   const configStore = createConfigStore();
   const stateStore = createStateStore();
   const doctor = () => createDoctorReport(configStore.load() as any);

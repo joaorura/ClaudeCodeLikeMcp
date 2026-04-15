@@ -45,6 +45,7 @@ describe("createJobManager", () => {
       doctor: vi.fn().mockResolvedValue({
         status: "ok",
         command: "openclaude",
+        engine: "openclaude",
         detail: "healthy",
         helpUrl: "https://github.com/Gitlawb/openclaude"
       }),
@@ -74,7 +75,7 @@ describe("createJobManager", () => {
     await manager.approveAction(started.jobId);
 
     const stdinOutput = child.stdin.read()?.toString("utf8") ?? "";
-    expect(stdinOutput).toContain('"behavior":"allow"');
+    expect(stdinOutput).toContain("\"behavior\":\"allow\"");
   });
 
   it("marks jobs complete when a result event arrives", async () => {
@@ -89,6 +90,7 @@ describe("createJobManager", () => {
       doctor: vi.fn().mockResolvedValue({
         status: "ok",
         command: "openclaude",
+        engine: "openclaude",
         detail: "healthy",
         helpUrl: "https://github.com/Gitlawb/openclaude"
       }),
@@ -127,6 +129,7 @@ describe("createJobManager", () => {
       doctor: vi.fn().mockResolvedValue({
         status: "ok",
         command: "openclaude",
+        engine: "openclaude",
         detail: "healthy",
         helpUrl: "https://github.com/Gitlawb/openclaude"
       }),
@@ -144,7 +147,7 @@ describe("createJobManager", () => {
     const state = await waitForStatus(manager, started.jobId, "cancelled");
     const stdinOutput = child.stdin.read()?.toString("utf8") ?? "";
 
-    expect(stdinOutput).toContain('"subtype":"interrupt"');
+    expect(stdinOutput).toContain("\"subtype\":\"interrupt\"");
     expect(state.status).toBe("cancelled");
   });
 
@@ -160,6 +163,7 @@ describe("createJobManager", () => {
       doctor: vi.fn().mockResolvedValue({
         status: "ok",
         command: "openclaude",
+        engine: "openclaude",
         detail: "healthy",
         helpUrl: "https://github.com/Gitlawb/openclaude"
       }),

@@ -8,6 +8,9 @@ An MCP server for Gemini CLI that wraps OpenClaude safely, provides job/session 
 - **Session Continuity**: Resume conversations using OpenClaude's native transcript persistence.
 - **Health Checks**: Built-in doctor report to verify OpenClaude installation.
 
+## CLI Options
+- `--set-engine <engine>`, `-e <engine>`: Set the active CLI engine. Supported values: `openclaude`, `claude`. This updates your configuration and can be used on its own or alongside running the server.
+
 ## Quick Start
 1.  `npm install`
 2.  `npm run build`

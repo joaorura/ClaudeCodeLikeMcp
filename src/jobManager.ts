@@ -1,19 +1,15 @@
-﻿import { randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
-import type { ServerConfig, JobRecord } from "./types.js";
+import type { ServerConfig, JobRecord, CliEngine, DoctorReport } from "./types.js";
 import { createInterruptLine, createPermissionResponseLine, createUserPromptLine, buildAsyncArgs } from "./openclaude/buildArgs.js";
 import { createOpenClaudeStreamParser } from "./openclaude/streamParser.js";
+import { resolveCommand } from "./openclaude/resolveCommand.js";
 import type { createStateStore } from "./stateStore.js";
 
 interface JobManagerDependencies {
   config: ServerConfig;
   stateStore: ReturnType<typeof createStateStore>;
-  doctor: () => Promise<{
-    status: "ok" | "openclaude_not_found" | "openclaude_not_healthy";
-    command: string;
-    detail: string;
-    helpUrl: string;
-  }>;
+  doctor: () => Promise<DoctorReport>;
   spawnProcess?: (
     command: string,
     args: string[],
@@ -54,6 +50,7 @@ export function createJobManager({
       const child = spawnProcess(
         report.command,
         buildAsyncArgs({
+          engine: report.engine,
           sessionId,
           resume: input.resume,
           provider: input.provider,
@@ -82,7 +79,7 @@ export function createJobManager({
         updatedAt: now()
       });
 
-      const parser = createOpenClaudeStreamParser(async (event) => {
+      const parser = createOpenClaudeStreamParser(report.engine, async (event) => {
         if (event.kind === "permission") {
           await stateStore.patchJob(jobId, {
             status: "waiting_for_confirmation",
@@ -163,8 +160,11 @@ export function createJobManager({
         throw new Error("openclaude_process_exited");
       }
 
+      const { engine } = resolveCommand(config);
+
       child.stdin.write(
         createPermissionResponseLine(
+          engine,
           job.pendingAction.requestId,
           String((job.pendingAction.raw as { tool_use_id?: string }).tool_use_id ?? ""),
           "allow"
@@ -189,8 +189,11 @@ export function createJobManager({
         throw new Error("openclaude_process_exited");
       }
 
+      const { engine } = resolveCommand(config);
+
       child.stdin.write(
         createPermissionResponseLine(
+          engine,
           job.pendingAction.requestId,
           String((job.pendingAction.raw as { tool_use_id?: string }).tool_use_id ?? ""),
           "deny",
