@@ -33,6 +33,7 @@ node dist/index.js --set-engine openclaude
 3.  Configure your preferred CLI client to use this MCP server over `stdio`.
 
 ### Setup Guides
+- [Getting Started Tutorial](./docs/tutorials/getting-started.md)
 - [Gemini CLI Setup Guide](./docs/gemini-cli-setup.md)
 - [Copilot CLI Setup Guide](./docs/copilot-cli-setup.md)
 
