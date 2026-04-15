@@ -1,4 +1,4 @@
-# OpenClaude Gemini MCP
+# ClaudeCodeLikeMcp
 
 An MCP (Model Context Protocol) server that wraps OpenClaude (or the official Claude Code CLI) safely, providing job/session management and handling permission requests over standard I/O (stdio). 
 

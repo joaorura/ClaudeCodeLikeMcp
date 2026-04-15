@@ -1,10 +1,10 @@
 {
-  "name": "openclaude-gemini-mcp",
+  "name": "claudecodelikemcp",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "bin": {
-    "openclaude-gemini-mcp": "./dist/index.js"
+    "claudecodelikemcp": "./dist/index.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
