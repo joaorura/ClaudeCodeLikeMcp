@@ -1,0 +1,61 @@
+export type ExecutionMode = "sync" | "async";
+
+export type JobStatus =
+  | "queued"
+  | "running"
+  | "waiting_for_confirmation"
+  | "completed"
+  | "failed"
+  | "cancelled";
+
+export interface ModelPreset {
+  provider: string;
+  model: string;
+  description: string;
+}
+
+export interface ServerConfig {
+  openclaudeCommand: string;
+  defaultProvider?: string;
+  defaultModel?: string;
+  modelPresets: Record<string, ModelPreset>;
+}
+
+export interface PendingAction {
+  requestId: string;
+  toolName: string;
+  summary: string;
+  raw: unknown;
+}
+
+export interface JobRecord {
+  id: string;
+  sessionId: string;
+  mode: ExecutionMode;
+  status: JobStatus;
+  prompt: string;
+  workingDirectory?: string;
+  createdAt: string;
+  updatedAt: string;
+  resultText?: string;
+  errorMessage?: string;
+  pendingAction?: PendingAction;
+}
+
+export interface SessionRecord {
+  id: string;
+  lastJobId?: string;
+  updatedAt: string;
+}
+
+export interface PersistedState {
+  jobs: Record<string, JobRecord>;
+  sessions: Record<string, SessionRecord>;
+}
+
+export interface DoctorReport {
+  status: "ok" | "openclaude_not_found" | "openclaude_not_healthy";
+  command: string;
+  detail: string;
+  helpUrl: string;
+}
