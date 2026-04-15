@@ -1,0 +1,104 @@
+﻿export interface SyncArgsInput {
+  prompt: string;
+  sessionId?: string;
+  resume?: string;
+  provider?: string;
+  model?: string;
+}
+
+export interface AsyncArgsInput extends SyncArgsInput {
+  permissionMode?: "default" | "acceptEdits";
+}
+
+export function buildSyncArgs(input: SyncArgsInput): string[] {
+  const args = ["-p", input.prompt, "--output-format", "json"];
+
+  if (input.sessionId) {
+    args.push("--session-id", input.sessionId);
+  }
+
+  if (input.resume) {
+    args.push("--resume", input.resume);
+  }
+
+  if (input.provider) {
+    args.push("--provider", input.provider);
+  }
+
+  if (input.model) {
+    args.push("--model", input.model);
+  }
+
+  return args;
+}
+
+export function buildAsyncArgs(input: AsyncArgsInput): string[] {
+  const args = [
+    "-p",
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose"
+  ];
+
+  if (input.sessionId) {
+    args.push("--session-id", input.sessionId);
+  }
+
+  if (input.resume) {
+    args.push("--resume", input.resume);
+  }
+
+  if (input.provider) {
+    args.push("--provider", input.provider);
+  }
+
+  if (input.model) {
+    args.push("--model", input.model);
+  }
+
+  if (input.permissionMode) {
+    args.push("--permission-mode", input.permissionMode);
+  }
+
+  return args;
+}
+
+export function createUserPromptLine(prompt: string, sessionId: string): string {
+  return `${JSON.stringify({
+    type: "user",
+    session_id: sessionId,
+    message: {
+      role: "user",
+      content: prompt
+    },
+    parent_tool_use_id: null
+  })}\n`;
+}
+
+export function createPermissionResponseLine(
+  requestId: string,
+  toolUseId: string,
+  decision: "allow" | "deny",
+  message = "Denied by MCP caller"
+): string {
+  const payload =
+    decision === "allow"
+      ? { behavior: "allow", updatedInput: {}, toolUseID: toolUseId }
+      : { behavior: "deny", message, interrupt: false, toolUseID: toolUseId };
+
+  return `${JSON.stringify({
+    type: "control_response",
+    subtype: "success",
+    request_id: requestId,
+    payload
+  })}\n`;
+}
+
+export function createInterruptLine(): string {
+  return `${JSON.stringify({
+    type: "control_request",
+    subtype: "interrupt"
+  })}\n`;
+}

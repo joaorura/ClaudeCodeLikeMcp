@@ -59,3 +59,17 @@ export interface DoctorReport {
   detail: string;
   helpUrl: string;
 }
+
+export type OpenClaudeStreamEvent =
+  | { kind: "session"; sessionId: string }
+  | { kind: "preview"; text: string }
+  | {
+      kind: "permission";
+      requestId: string;
+      toolUseId: string;
+      toolName: string;
+      summary: string;
+      raw: unknown;
+    }
+  | { kind: "result"; sessionId?: string; resultText: string; raw: unknown }
+  | { kind: "error"; message: string; raw: unknown };

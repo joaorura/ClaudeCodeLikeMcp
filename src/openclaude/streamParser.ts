@@ -1,0 +1,84 @@
+import type { OpenClaudeStreamEvent } from "../types.js";
+
+export function createOpenClaudeStreamParser(
+  onEvent: (event: OpenClaudeStreamEvent) => void
+) {
+  let buffer = "";
+
+  function handleLine(line: string): void {
+    if (!line.trim()) {
+      return;
+    }
+
+    try {
+      const raw = JSON.parse(line);
+
+      if (raw.type === "system" && raw.subtype === "session_state_changed" && raw.session_id) {
+        onEvent({ kind: "session", sessionId: raw.session_id });
+        return;
+      }
+
+      if (raw.type === "control_request" && raw.subtype === "can_use_tool") {
+        onEvent({
+          kind: "permission",
+          requestId: raw.request_id,
+          toolUseId: raw.tool_use_id,
+          toolName: raw.tool_name,
+          summary: raw.tool_input?.command ?? raw.tool_name,
+          raw
+        });
+        return;
+      }
+
+      if (raw.type === "assistant" && typeof raw.text === "string") {
+        onEvent({ kind: "preview", text: raw.text });
+        return;
+      }
+
+      if (raw.type === "result") {
+        onEvent({
+          kind: "result",
+          sessionId: raw.session_id,
+          resultText: raw.result ?? raw.text ?? "",
+          raw
+        });
+        return;
+      }
+
+      if (raw.type === "error") {
+        onEvent({
+          kind: "error",
+          message: raw.message ?? "Unknown stream error",
+          raw
+        });
+      }
+    } catch (e) {
+      // ignore malformed lines
+    }
+  }
+
+  return {
+    push(chunk: string): void {
+      buffer += chunk;
+
+      while (true) {
+        const nextBreak = buffer.indexOf("\n");
+
+        if (nextBreak === -1) {
+          break;
+        }
+
+        const line = buffer.slice(0, nextBreak);
+        buffer = buffer.slice(nextBreak + 1);
+        handleLine(line);
+      }
+    },
+    flush(): void {
+      if (buffer.trim()) {
+        handleLine(buffer);
+      }
+
+      buffer = "";
+    }
+  };
+}

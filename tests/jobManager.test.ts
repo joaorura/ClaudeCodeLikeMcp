@@ -1,0 +1,178 @@
+﻿import { PassThrough } from "node:stream";
+import { EventEmitter } from "node:events";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it, vi } from "vitest";
+import { defaultConfig } from "../src/configStore.js";
+import { createJobManager } from "../src/jobManager.js";
+import { createStateStore } from "../src/stateStore.js";
+
+const wait = () => new Promise(resolve => setTimeout(resolve, 50));
+
+class FakeChild extends EventEmitter {
+  stdin = new PassThrough();
+  stdout = new PassThrough();
+  stderr = new PassThrough();
+  killed = false;
+
+  kill(): boolean {
+    this.killed = true;
+    this.emit("close", 0, null);
+    return true;
+  }
+}
+
+describe("createJobManager", () => {
+  it("tracks permission requests and approval responses", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "openclaude-jobs-"));
+    const stateStore = createStateStore(join(dir, "state.json"));
+    const child = new FakeChild();
+    const spawnProcess = vi.fn().mockReturnValue(child);
+
+    const manager = createJobManager({
+      config: defaultConfig,
+      stateStore,
+      doctor: vi.fn().mockResolvedValue({
+        status: "ok",
+        command: "openclaude",
+        detail: "healthy",
+        helpUrl: "https://github.com/Gitlawb/openclaude"
+      }),
+      spawnProcess,
+      now: () => "2026-04-14T18:00:00.000Z"
+    });
+
+    const started = await manager.startAsyncJob({
+      prompt: "inspect the repository",
+      workingDirectory: process.cwd()
+    });
+
+    child.stdout.write(
+      `${JSON.stringify({
+        type: "control_request",
+        subtype: "can_use_tool",
+        request_id: "req-1",
+        tool_name: "Bash",
+        tool_use_id: "tool-1",
+        tool_input: { command: "git status" }
+      })}\n`
+    );
+
+    await wait();
+
+    const waiting = await manager.getJobStatus(started.jobId);
+    expect(waiting.status).toBe("waiting_for_confirmation");
+    expect(waiting.pendingAction?.summary).toBe("git status");
+
+    await manager.approveAction(started.jobId);
+
+    const stdinOutput = child.stdin.read()?.toString("utf8") ?? "";
+    expect(stdinOutput).toContain('"behavior":"allow"');
+  });
+
+  it("marks jobs complete when a result event arrives", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "openclaude-jobs-"));
+    const stateStore = createStateStore(join(dir, "state.json"));
+    const child = new FakeChild();
+    const spawnProcess = vi.fn().mockReturnValue(child);
+
+    const manager = createJobManager({
+      config: defaultConfig,
+      stateStore,
+      doctor: vi.fn().mockResolvedValue({
+        status: "ok",
+        command: "openclaude",
+        detail: "healthy",
+        helpUrl: "https://github.com/Gitlawb/openclaude"
+      }),
+      spawnProcess,
+      now: () => "2026-04-14T18:00:00.000Z"
+    });
+
+    const started = await manager.startAsyncJob({
+      prompt: "inspect the repository",
+      workingDirectory: process.cwd()
+    });
+
+    child.stdout.write(
+      `${JSON.stringify({
+        type: "result",
+        session_id: started.sessionId,
+        result: "analysis complete"
+      })}\n`
+    );
+
+    await wait();
+
+    const result = await manager.getJobResult(started.jobId);
+    expect(result.status).toBe("completed");
+    expect(result.resultText).toBe("analysis complete");
+  });
+
+  it("writes an interrupt and marks the job cancelled", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "openclaude-jobs-"));
+    const stateStore = createStateStore(join(dir, "state.json"));
+    const child = new FakeChild();
+    const spawnProcess = vi.fn().mockReturnValue(child);
+
+    const manager = createJobManager({
+      config: defaultConfig,
+      stateStore,
+      doctor: vi.fn().mockResolvedValue({
+        status: "ok",
+        command: "openclaude",
+        detail: "healthy",
+        helpUrl: "https://github.com/Gitlawb/openclaude"
+      }),
+      spawnProcess,
+      now: () => "2026-04-14T18:00:00.000Z"
+    });
+
+    const started = await manager.startAsyncJob({
+      prompt: "inspect the repository",
+      workingDirectory: process.cwd()
+    });
+
+    await manager.cancelJob(started.jobId);
+    await wait();
+
+    const state = await manager.getJobStatus(started.jobId);
+    const stdinOutput = child.stdin.read()?.toString("utf8") ?? "";
+
+    expect(stdinOutput).toContain('"subtype":"interrupt"');
+    expect(state.status).toBe("cancelled");
+  });
+
+  it("marks the job failed when the child exits before a result", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "openclaude-jobs-"));
+    const stateStore = createStateStore(join(dir, "state.json"));
+    const child = new FakeChild();
+    const spawnProcess = vi.fn().mockReturnValue(child);
+
+    const manager = createJobManager({
+      config: defaultConfig,
+      stateStore,
+      doctor: vi.fn().mockResolvedValue({
+        status: "ok",
+        command: "openclaude",
+        detail: "healthy",
+        helpUrl: "https://github.com/Gitlawb/openclaude"
+      }),
+      spawnProcess,
+      now: () => "2026-04-14T18:00:00.000Z"
+    });
+
+    const started = await manager.startAsyncJob({
+      prompt: "inspect the repository",
+      workingDirectory: process.cwd()
+    });
+
+    child.emit("close", 1, null);
+    await wait();
+
+    const state = await manager.getJobStatus(started.jobId);
+    expect(state.status).toBe("failed");
+    expect(state.errorMessage).toBe("openclaude_process_exited");
+  });
+});
