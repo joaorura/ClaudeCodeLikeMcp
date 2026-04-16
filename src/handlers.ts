@@ -117,17 +117,37 @@ export function createHandlers({
       model?: string;
     }) {
       if (input.mode === "sync") {
-        return await this.openclaude_run_sync({
+        const config = await configStore.load();
+        const doctor = await createDoctorReport();
+
+        if (doctor.status !== "ok") {
+          return doctor;
+        }
+
+        const result = await runOpenClaudeSync({
+          config,
           prompt: input.prompt,
           workingDirectory: input.workingDirectory,
-          resume: input.sessionId,
           sessionId: input.sessionId,
-          provider: input.provider,
-          model: input.model
+          resume: input.sessionId,
+          provider: input.provider ?? config.defaultProvider,
+          model: input.model ?? config.defaultModel
         });
+
+        await stateStore.upsertSession({
+          id: result.sessionId ?? input.sessionId,
+          lastJobId: undefined,
+          updatedAt: new Date().toISOString()
+        });
+
+        return {
+          mode: "sync",
+          sessionId: result.sessionId ?? input.sessionId,
+          result: result.resultText
+        };
       }
 
-      return await this.openclaude_run_async({
+      return await jobManager.startAsyncJob({
         prompt: input.prompt,
         workingDirectory: input.workingDirectory,
         resume: input.sessionId,

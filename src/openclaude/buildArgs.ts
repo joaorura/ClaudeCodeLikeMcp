@@ -17,12 +17,10 @@ export interface AsyncArgsInput extends Omit<SyncArgsInput, "prompt"> {
 export function buildSyncArgs(input: SyncArgsInput): string[] {
   const args = ["--bare", "--print", "--output-format", "json", input.prompt];
 
-  if (input.sessionId) {
-    args.push("--session-id", input.sessionId);
-  }
-
   if (input.resume) {
     args.push("--resume", input.resume);
+  } else if (input.sessionId) {
+    args.push("--session-id", input.sessionId);
   }
 
   if (input.engine === "claude" && input.provider) {
@@ -51,12 +49,10 @@ export function buildAsyncArgs(input: AsyncArgsInput): string[] {
     args.push("--input-format", "stream-json");
   }
 
-  if (input.sessionId) {
-    args.push("--session-id", input.sessionId);
-  }
-
   if (input.resume) {
     args.push("--resume", input.resume);
+  } else if (input.sessionId) {
+    args.push("--session-id", input.sessionId);
   }
 
   if (input.engine === "claude" && input.provider) {
