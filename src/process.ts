@@ -10,12 +10,14 @@ export interface SpawnResult {
 export async function spawnAndCollect(
   command: string,
   args: string[],
-  options: { cwd?: string; timeoutMs?: number } = {}
+  options: { cwd?: string; timeoutMs?: number; env?: Record<string, string | undefined> } = {}
 ): Promise<SpawnResult> {
   return await new Promise((resolve, reject) => {
     const child = spawn(command, args, {
       cwd: options.cwd,
-      stdio: ["ignore", "pipe", "pipe"]
+      stdio: ["ignore", "pipe", "pipe"],
+      shell: process.platform === "win32",
+      env: { ...process.env, ...options.env }
     });
 
     let stdout = "";

@@ -49,5 +49,6 @@ export const TOOL_DEFINITIONS = [
   { name: "openclaude_provider_info", description: "Inspect the currently selected provider defaults.", inputSchema: { type: "object", additionalProperties: false } },
   { name: "openclaude_set_provider", description: "Change the default provider and optional default model.", inputSchema: { type: "object", required: ["defaultProvider"], properties: { defaultProvider: { type: "string" }, defaultModel: { type: "string" } }, additionalProperties: false } },
   { name: "openclaude_doctor", description: "Check whether OpenClaude is installed and healthy.", inputSchema: { type: "object", additionalProperties: false } },
+  { name: "openclaude_debug_env", description: "Debug tool to check server environment variables.", inputSchema: { type: "object", additionalProperties: false } },
   { name: "openclaude_session_list", description: "List known sessions from the MCP metadata store.", inputSchema: { type: "object", additionalProperties: false } }
 ];

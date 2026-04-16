@@ -24,13 +24,14 @@ export async function runOpenClaudeSync(
   run: (
     command: string,
     args: string[],
-    options?: { cwd?: string; timeoutMs?: number }
+    options?: { cwd?: string; timeoutMs?: number; env?: Record<string, string | undefined> }
   ) => Promise<SpawnResult> = spawnAndCollect
 ): Promise<RunOpenClaudeSyncResult> {
   const { command, engine } = resolveCommand(input.config);
   const result = await run(command, buildSyncArgs({ ...input, engine }), {
     cwd: input.workingDirectory,
-    timeoutMs: 120_000
+    timeoutMs: 120_000,
+    env: input.config.env
   });
 
   if (result.exitCode !== 0) {
@@ -38,7 +39,11 @@ export async function runOpenClaudeSync(
   }
 
   try {
-    const parsed = JSON.parse(result.stdout);
+    const jsonStart = result.stdout.indexOf("{");
+    if (jsonStart === -1) throw new Error("no_json_found");
+    
+    const jsonContent = result.stdout.slice(jsonStart);
+    const parsed = JSON.parse(jsonContent);
     return {
       sessionId: parsed.session_id ?? parsed.sessionId,
       resultText: parsed.result ?? parsed.text ?? "",

@@ -215,6 +215,16 @@ export function createHandlers({
       return await createDoctorReport();
     },
 
+    async openclaude_debug_env() {
+      return {
+        OPENAI_API_KEY: process.env.OPENAI_API_KEY ? "PRESENT (length " + process.env.OPENAI_API_KEY.length + ")" : "MISSING",
+        CLAUDE_CODE_USE_OPENAI: process.env.CLAUDE_CODE_USE_OPENAI,
+        OPENAI_BASE_URL: process.env.OPENAI_BASE_URL,
+        PATH: process.env.Path || process.env.PATH,
+        USERPROFILE: process.env.USERPROFILE
+      };
+    },
+
     async openclaude_session_list() {
       return await jobManager.listSessions();
     }

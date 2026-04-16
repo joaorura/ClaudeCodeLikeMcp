@@ -25,7 +25,9 @@ export function createJobManager({
   spawnProcess = (command, args, options) =>
     spawn(command, args, {
       cwd: options.cwd,
-      stdio: ["pipe", "pipe", "pipe"]
+      stdio: ["pipe", "pipe", "pipe"],
+      shell: process.platform === "win32",
+      env: { ...process.env, ...config.env }
     }),
   now = () => new Date().toISOString()
 }: JobManagerDependencies) {
@@ -238,24 +240,26 @@ export function createJobManager({
       );
 
       for (const job of runningJobs) {
-        if (!children.has(job.id)) {
-          let isAlive = false;
-          if (job.pid) {
-            try {
-              process.kill(job.pid, 0);
-              isAlive = true;
-            } catch {
-              isAlive = false;
-            }
-          }
+        // Se o job está na memória (children), ele não é órfão
+        if (children.has(job.id)) continue;
 
-          if (!isAlive) {
-            await stateStore.patchJob(job.id, {
-              status: "failed",
-              errorMessage: "openclaude_process_lost_on_restart",
-              updatedAt: now()
-            });
+        let isAlive = false;
+        if (job.pid) {
+          try {
+            process.kill(job.pid, 0);
+            isAlive = true;
+          } catch {
+            isAlive = false;
           }
+        }
+
+        // Se o processo NÃO está no SO, então ele realmente morreu
+        if (!isAlive) {
+          await stateStore.patchJob(job.id, {
+            status: "failed",
+            errorMessage: "openclaude_process_not_found_on_system",
+            updatedAt: now()
+          });
         }
       }
     }

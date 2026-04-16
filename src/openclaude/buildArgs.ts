@@ -15,7 +15,7 @@ export interface AsyncArgsInput extends Omit<SyncArgsInput, "prompt"> {
 }
 
 export function buildSyncArgs(input: SyncArgsInput): string[] {
-  const args = ["-p", input.prompt, "--output-format", "json"];
+  const args = ["--bare", "--print", "--output-format", "json", input.prompt];
 
   if (input.sessionId) {
     args.push("--session-id", input.sessionId);
@@ -25,11 +25,11 @@ export function buildSyncArgs(input: SyncArgsInput): string[] {
     args.push("--resume", input.resume);
   }
 
-  if (input.engine === "openclaude" && input.provider) {
+  if (input.engine === "claude" && input.provider) {
     args.push("--provider", input.provider);
   }
 
-  if (input.model) {
+  if (input.engine === "claude" && input.model) {
     args.push("--model", input.model);
   }
 
@@ -38,7 +38,10 @@ export function buildSyncArgs(input: SyncArgsInput): string[] {
 
 export function buildAsyncArgs(input: AsyncArgsInput): string[] {
   const args = [
-    "-p",
+    "--bare",
+    "--print",
+    "--input-format",
+    "stream-json",
     "--output-format",
     "stream-json",
     "--verbose"
@@ -56,11 +59,11 @@ export function buildAsyncArgs(input: AsyncArgsInput): string[] {
     args.push("--resume", input.resume);
   }
 
-  if (input.engine === "openclaude" && input.provider) {
+  if (input.engine === "claude" && input.provider) {
     args.push("--provider", input.provider);
   }
 
-  if (input.model) {
+  if (input.engine === "claude" && input.model) {
     args.push("--model", input.model);
   }
 

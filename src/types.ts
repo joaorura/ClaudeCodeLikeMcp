@@ -23,6 +23,7 @@ export interface ServerConfig {
   defaultProvider?: string;
   defaultModel?: string;
   modelPresets: Record<string, ModelPreset>;
+  env?: Record<string, string>;
 }
 
 export interface PendingAction {

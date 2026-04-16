@@ -7,16 +7,21 @@ export function createOpenClaudeStreamParser(
   let buffer = "";
 
   function handleLine(line: string): void {
-    if (!line.trim()) return;
+    const trimmed = line.trim();
+    if (!trimmed) return;
+
+    // Se a linha não começar com {, ignore (provavelmente banner ASCII ou warnings)
+    if (!trimmed.startsWith("{")) return;
 
     let raw: any;
     try {
-      raw = JSON.parse(line);
+      raw = JSON.parse(trimmed);
     } catch (e) {
+      // Se começou com { mas falhou o parse, aí sim reportamos erro
       onEvent({
         kind: "error",
-        message: `Failed to parse stream line: ${e instanceof Error ? e.message : String(e)}`,
-        raw: line
+        message: `Failed to parse stream JSON: ${e instanceof Error ? e.message : String(e)}`,
+        raw: trimmed
       });
       return;
     }

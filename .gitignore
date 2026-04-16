@@ -7,5 +7,10 @@ dist/
 # local analysis artifacts
 .cache/
 .serena/
+.env
+.env.[!example]*
+.openclaude-profile.json
+config.json
+state.json
 
 .worktrees/

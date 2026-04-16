@@ -47,7 +47,8 @@ async function main() {
   });
 
   const server = createMcpServer(handlers);
-  await jobManager.cleanupOrphanedJobs();
+  // Job cleanup is disabled by default to avoid PID-tracking issues on Windows with shell:true
+  // await jobManager.cleanupOrphanedJobs();
   await server.run();
 }
 
