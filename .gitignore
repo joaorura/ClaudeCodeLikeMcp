@@ -9,3 +9,5 @@ dist/
 .serena/
 
 .worktrees/
+
+.env
