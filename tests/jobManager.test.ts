@@ -151,6 +151,77 @@ describe("createJobManager", () => {
     expect(state.status).toBe("cancelled");
   });
 
+  it("updates lastActivity on preview and permission events", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "openclaude-jobs-"));
+    const stateStore = createStateStore(join(dir, "state.json"));
+    const child = new FakeChild();
+    const spawnProcess = vi.fn().mockReturnValue(child);
+
+    const manager = createJobManager({
+      config: defaultConfig,
+      stateStore,
+      doctor: vi.fn().mockResolvedValue({
+        status: "ok",
+        command: "openclaude",
+        engine: "openclaude",
+        detail: "healthy",
+        helpUrl: "https://github.com/Gitlawb/openclaude"
+      }),
+      spawnProcess,
+      now: () => "2026-04-14T18:00:00.000Z"
+    });
+
+    const started = await manager.startAsyncJob({
+      prompt: "inspect the repository",
+      workingDirectory: process.cwd()
+    });
+
+    child.stdout.write(
+      `${JSON.stringify({
+        type: "assistant",
+        text: "Thinking about the files..."
+      })}\n`
+    );
+
+    // Wait for activity to be patched
+    let job = await manager.getJobStatus(started.jobId);
+    for (let i = 0; i < 50 && (!job.lastActivity || job.lastActivity.type !== "thinking"); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      job = await manager.getJobStatus(started.jobId);
+    }
+    expect(job.lastActivity).toEqual({ type: "thinking", detail: "Thinking about the files..." });
+
+    child.stdout.write(
+      `${JSON.stringify({
+        type: "control_request",
+        subtype: "can_use_tool",
+        request_id: "req-1",
+        tool_name: "Bash",
+        tool_use_id: "tool-1",
+        tool_input: { command: "ls" }
+      })}\n`
+    );
+
+    await waitForStatus(manager, started.jobId, "waiting_for_confirmation");
+    job = await manager.getJobStatus(started.jobId);
+    expect(job.lastActivity).toEqual({
+      type: "using_tool",
+      detail: "Waiting for permission to use: Bash"
+    });
+
+    child.stdout.write(
+      `${JSON.stringify({
+        type: "result",
+        session_id: started.sessionId,
+        result: "done"
+      })}\n`
+    );
+
+    await waitForStatus(manager, started.jobId, "completed");
+    job = await manager.getJobStatus(started.jobId);
+    expect(job.lastActivity).toEqual({ type: "completed" });
+  });
+
   it("marks the job failed when the child exits before a result", async () => {
     const dir = await mkdtemp(join(tmpdir(), "openclaude-jobs-"));
     const stateStore = createStateStore(join(dir, "state.json"));

@@ -32,6 +32,12 @@ export interface PendingAction {
   raw: unknown;
 }
 
+export type JobActivity =
+  | { type: "thinking"; detail?: string }
+  | { type: "using_tool"; detail?: string }
+  | { type: "completed" }
+  | { type: "error"; detail?: string };
+
 export interface JobRecord {
   id: string;
   sessionId: string;
@@ -45,6 +51,7 @@ export interface JobRecord {
   errorMessage?: string;
   pendingAction?: PendingAction;
   pid?: number;
+  lastActivity?: JobActivity;
 }
 
 export interface SessionRecord {

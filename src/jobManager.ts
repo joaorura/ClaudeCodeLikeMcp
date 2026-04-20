@@ -80,6 +80,14 @@ export function createJobManager({
       });
 
       const parser = createOpenClaudeStreamParser(report.engine, async (event) => {
+        if (event.kind === "preview") {
+          await stateStore.patchJob(jobId, {
+            lastActivity: { type: "thinking", detail: event.text },
+            updatedAt: now()
+          });
+          return;
+        }
+
         if (event.kind === "permission") {
           await stateStore.patchJob(jobId, {
             status: "waiting_for_confirmation",
@@ -89,6 +97,7 @@ export function createJobManager({
               summary: event.summary,
               raw: event.raw
             },
+            lastActivity: { type: "using_tool", detail: `Waiting for permission to use: ${event.toolName}` },
             updatedAt: now()
           });
           return;
@@ -99,15 +108,19 @@ export function createJobManager({
             status: "completed",
             resultText: event.resultText,
             pendingAction: undefined,
+            lastActivity: { type: "completed" },
             updatedAt: now()
           });
+          return;
         }
 
         if (event.kind === "error") {
           await stateStore.patchJob(jobId, {
             errorMessage: event.message,
+            lastActivity: { type: "error", detail: event.message },
             updatedAt: now()
           });
+          return;
         }
       });
 
